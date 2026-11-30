@@ -4,7 +4,7 @@ A standalone, searchable viewer for Chrome and YouTube archives exported through
 
 ## Browse the archive
 
-Download or clone this private repository, then open [index.html](index.html) in a recent browser with JavaScript enabled. The viewer requires the browser's `DecompressionStream` API to unpack the embedded archive.
+Open the [live viewer on GitHub Pages](https://solk3lly.github.io/google-chrome-library/), or download or clone this repository and open [index.html](index.html) locally. Use a recent browser with JavaScript enabled. The viewer requires the browser's `DecompressionStream` API to unpack the embedded archive.
 
 Choose **Chrome** or **YouTube**, then select a collection:
 
@@ -101,7 +101,7 @@ Run enrichment again to refresh titles and availability. Opening the page and ru
 
 ## Data handling and format limits
 
-`index.html` contains the archive itself, including browsing and YouTube activity. Compression is not encryption. Keep the repository and generated pages private unless you intend to share those records. YouTube thumbnail requests disclose the requested image URL to the image host.
+`index.html` contains the archive itself, including browsing and YouTube activity. The included redacted archive is public through this repository and its GitHub Pages site. Compression is not encryption. Keep additional private exports outside public repositories and sites. YouTube thumbnail requests disclose the requested image URL to the image host.
 
 Credential values in archived URLs and token-like strings have been redacted from the included page. Record counts and timestamps are preserved. The local original is stored in `.private-backups/`, which Git excludes. New imports are not automatically redacted. Review rebuilt pages before committing or sharing them.
 
