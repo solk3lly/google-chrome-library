@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f5">
+  <meta name="description" content="Cool — a local archive of Chrome and YouTube exports.">
+  <title>Cool</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,__FAVICON__">
+  <style>
+
+    :root {
+      color-scheme: light;
+      --ss-canvas: #f5f5f5;
+      --ss-surface: #ffffff;
+      --ss-hover: #f5f5f5;
+      --ss-selected: #e7e7e7;
+      --ss-line: #e8e8e8;
+      --ss-control-line: #d6d6d6;
+      --ss-text-strong: #242424;
+      --ss-text: #626262;
+      --ss-text-faint: #707070;
+      --ss-icon: #707070;
+      --ss-accent: #242424;
+      --ss-radius-sm: 6px;
+      --ss-radius-md: 8px;
+      --ss-radius-window: 12px;
+      --ss-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --workspace-inset: clamp(20px, 2.4vw, 36px);
+      --record-columns: minmax(0, 1fr) minmax(130px, 23%) 96px 20px;
+      font-family: var(--ss-font);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ss-text-strong);
+      background: var(--ss-canvas);
+      accent-color: var(--ss-accent);
+      caret-color: var(--ss-accent);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; margin: 0; }
+    body { overflow: hidden; }
+    button, input, select { font: inherit; color: inherit; }
+    button, select { cursor: pointer; }
+    button { appearance: none; }
+    button:disabled { cursor: default; }
+    a { color: inherit; text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--ss-accent); outline-offset: 3px; }
+    ::selection { color: #ffffff; background: #353535; }
+    * { scrollbar-width: thin; scrollbar-color: #c4c4c4 transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { border-radius: 3px; background: #c4c4c4; }
+    ::-webkit-scrollbar-thumb:hover { background: #999999; }
+    .icon { display: block; width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; }
+    .icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .skip-link { position: fixed; top: 16px; left: 16px; z-index: 10; padding: 10px 16px; border-radius: var(--ss-radius-sm); color: #ffffff; background: var(--ss-accent); transform: translateY(-160%); }
+    .skip-link:focus { transform: translateY(0); }
+    .app { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100vh; height: 100dvh; padding: 12px 12px 12px 0; }
+    .sidebar { display: flex; flex-direction: column; gap: 28px; min-height: 0; overflow-y: auto; padding: 22px 16px 18px; }
+    .wordmark { margin: 0 12px 2px; font-size: 21px; font-weight: 650; line-height: 1.35; letter-spacing: -.025em; }
+    .archive-nav { display: grid; gap: 8px; min-width: 0; }
+    .source-nav { display: flex; gap: 4px; }
+    .source-button { flex: 1; min-height: 36px; padding: 6px 12px; border: 0; border-radius: var(--ss-radius-sm); background: transparent; color: var(--ss-text); font-size: 13px; font-weight: 500; }
+    .source-button:hover, .source-button[aria-pressed="true"] { background: var(--ss-selected); color: var(--ss-text-strong); }
+    .source-button[aria-pressed="true"] { font-weight: 600; }
+    .view-nav { display: flex; flex-direction: column; gap: 6px; }
+    .view-tab { position: relative; display: flex; align-items: center; gap: 10px; min-height: 42px; width: 100%; padding: 10px 12px; border: 0; border-radius: var(--ss-radius-md); background: transparent; color: var(--ss-text); text-align: left; font-weight: 500; transition: background 150ms ease-out, color 150ms ease-out; }
+    .view-tab:hover:not(:disabled) { background: var(--ss-selected); color: var(--ss-text-strong); }
+    .view-tab[aria-selected="true"] { background: var(--ss-accent); color: #ffffff; }
+    .view-tab[aria-selected="true"]:hover { background: #353535; color: #ffffff; }
+    .nav-count { margin-left: auto; color: var(--ss-text); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .view-tab[aria-selected="true"] .nav-count { color: #dedede; }
+    .filters { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+    .filter-heading { margin: 0 12px 10px; color: var(--ss-text); font-size: 12px; font-weight: 500; }
+    .filter-list { display: flex; flex-direction: column; gap: 2px; }
+    .filter-choice { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 8px 12px; border: 0; border-radius: var(--ss-radius-sm); background: transparent; color: var(--ss-text); text-align: left; font-size: 13px; line-height: 1.5; transition: background 150ms ease-out, color 150ms ease-out; }
+    .filter-choice:hover { background: #ededed; color: var(--ss-text-strong); }
+    .filter-choice[aria-current="true"] { background: var(--ss-selected); color: var(--ss-text-strong); font-weight: 600; }
+    .filter-choice .icon { color: var(--ss-icon); }
+    .filter-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .filter-count { margin-left: auto; flex: none; color: var(--ss-text); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .workspace { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; border: 1px solid var(--ss-line); border-radius: var(--ss-radius-window); overflow: hidden; background: var(--ss-surface); }
+    .workspace-header { padding: 26px var(--workspace-inset) 22px; }
+    .title-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 12px; }
+    .title-row h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.4; letter-spacing: -.025em; }
+    .result-count { color: var(--ss-text-faint); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+    .search-control { position: relative; flex: 1; min-width: 0; }
+    .search-control > .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ss-icon); pointer-events: none; }
+    .search-input { display: block; width: 100%; height: 40px; margin: 0; padding: 0 44px 0 42px; border: 1px solid transparent; border-radius: var(--ss-radius-md); outline: none; background: var(--ss-canvas); color: var(--ss-text-strong); transition: border-color 150ms ease-out, background 150ms ease-out; }
+    .search-input::placeholder { color: var(--ss-text-faint); opacity: 1; }
+    .search-input:hover { background: #eeeeee; }
+    .search-input:focus { border-color: var(--ss-accent); outline: 1px solid var(--ss-accent); outline-offset: 0; background: var(--ss-surface); }
+    .search-input::-webkit-search-decoration, .search-input::-webkit-search-cancel-button { appearance: none; }
+    .search-key { position: absolute; top: 50%; right: 12px; display: grid; place-items: center; min-width: 20px; height: 22px; padding: 0 5px; border: 1px solid var(--ss-control-line); border-radius: 4px; transform: translateY(-50%); background: var(--ss-surface); color: var(--ss-text); font: 12px var(--ss-font); pointer-events: none; }
+    .search-control:focus-within .search-key { visibility: hidden; }
+    .clear-search { position: absolute; right: 4px; top: 50%; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--ss-radius-sm); transform: translateY(-50%); color: var(--ss-icon); background: transparent; }
+    .clear-search:hover { background: var(--ss-selected); color: var(--ss-text-strong); }
+    .select-control { display: block; position: relative; flex: none; width: 152px; min-width: 0; }
+    .select-control select { display: block; appearance: none; width: 100%; height: 40px; padding: 0 36px 0 12px; border: 1px solid var(--ss-control-line); border-radius: var(--ss-radius-md); background: var(--ss-surface); color: var(--ss-text-strong); font-size: 13px; text-overflow: ellipsis; transition: border-color 150ms ease-out, background 150ms ease-out; }
+    .select-control select:hover { border-color: #aaaaaa; background: #fafafa; }
+    .select-control select:focus-visible { outline-offset: 2px; }
+    .select-control option { color: var(--ss-text-strong); background: var(--ss-surface); }
+    .select-control > .icon { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); color: var(--ss-icon); pointer-events: none; }
+    .mobile-filter { display: none; }
+    .column-headings { display: grid; grid-template-columns: var(--record-columns); align-items: center; gap: 20px; margin: 0 var(--workspace-inset); padding: 10px 12px; border-block: 1px solid var(--ss-line); color: var(--ss-text); font-size: 12px; line-height: 1.5; }
+    .column-headings .date-column { text-align: right; }
+    .workspace[data-view="watch-later"], .workspace[data-view="youtube-watch"], .workspace[data-view="youtube-search"] { --record-columns: minmax(0, 1fr) 116px 20px; }
+    .workspace[data-view="subscriptions"] { --record-columns: minmax(0, 1fr) minmax(175px, 28%) 20px; }
+    .results-area { position: relative; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px var(--workspace-inset) 20px; overscroll-behavior: contain; }
+    .results-area:focus-visible { outline-offset: -4px; }
+    .record-group + .record-group { margin-top: 12px; }
+    .group-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; position: sticky; top: -4px; z-index: 1; margin: 0; padding: 18px 12px 10px; background: var(--ss-surface); color: var(--ss-text-strong); font-size: 13px; font-weight: 600; line-height: 1.5; }
+    .group-heading time { color: var(--ss-text); font-size: 12px; font-weight: 400; }
+    .record-list { list-style: none; margin: 0; padding: 0; }
+    .record { margin: 0; }
+    .record-link { display: grid; grid-template-columns: var(--record-columns); align-items: center; gap: 20px; min-height: 49px; padding: 12px; border-radius: var(--ss-radius-sm); color: inherit; text-decoration: none; transition: background 150ms ease-out; }
+    a.record-link:hover, a.record-link:focus-visible { background: var(--ss-hover); }
+    .record-link:focus-visible { position: relative; z-index: 2; outline-offset: -2px; }
+    .record-copy { display: block; min-width: 0; }
+    .record-title { display: block; overflow: hidden; color: var(--ss-text-strong); font-size: 14px; font-weight: 400; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+    .record-meta { display: none; min-width: 0; margin-top: 3px; color: var(--ss-text-faint); font-size: 12px; line-height: 1.5; }
+    .record-host, .record-site { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .record-site { color: var(--ss-text); font-size: 13px; line-height: 1.5; }
+    .record-folder, .record-details { display: block; min-width: 0; overflow: hidden; margin-top: 3px; color: var(--ss-text-faint); font-size: 12px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+    .record-time { color: var(--ss-text-faint); font-size: 12px; line-height: 1.5; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .record-time .full-date { display: block; }
+    .record-media { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: 16px; min-width: 0; }
+    .video-thumbnail { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ss-radius-sm); background: var(--ss-selected); color: var(--ss-icon); }
+    .video-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .record-video .record-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+    .video-channel { display: block; overflow: hidden; margin-top: 5px; color: var(--ss-text); font-size: 13px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+    .video-published, .video-status { display: block; margin-top: 3px; color: var(--ss-text-faint); font-size: 12px; line-height: 1.5; }
+    .activity-label { display: block; margin-bottom: 3px; color: var(--ss-text); }
+    .workspace[data-view="youtube-search"] .record-meta, .workspace[data-view="youtube-watch"] .record-meta { display: block; }
+    .record-open { color: var(--ss-icon); visibility: hidden; }
+    a.record-link:hover .record-open, a.record-link:focus-visible .record-open { visibility: visible; }
+    .record-link.is-disabled { cursor: text; }
+    .record-link.is-disabled .record-open { visibility: hidden; }
+    mark { padding: 0; border-radius: 2px; color: inherit; background: #dedede; }
+    .feedback { display: grid; align-content: center; justify-items: center; gap: 14px; min-height: min(100%, 360px); padding: 48px 16px; text-align: center; }
+    .feedback > .icon { width: 28px; height: 28px; color: var(--ss-icon); }
+    .feedback h2 { margin: 0; color: var(--ss-text-strong); font-size: 16px; line-height: 1.5; font-weight: 500; }
+    .feedback p { max-width: 36ch; margin: 0; color: var(--ss-text); font-size: 13px; }
+    .feedback .button { margin-top: 2px; }
+    .spinner { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 7px 12px; border: 1px solid var(--ss-control-line); border-radius: var(--ss-radius-sm); background: var(--ss-surface); color: var(--ss-text-strong); font-size: 13px; font-weight: 500; transition: background 150ms ease-out, border-color 150ms ease-out; }
+    .button:hover:not(:disabled) { background: var(--ss-hover); border-color: #aaaaaa; }
+    .button:active:not(:disabled) { background: var(--ss-selected); }
+    .pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 62px; padding: 12px calc(var(--workspace-inset) + 12px); border-top: 1px solid var(--ss-line); }
+    .page-range { color: var(--ss-text); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .page-controls { display: flex; align-items: center; gap: 10px; }
+    .page-index { display: flex; align-items: center; gap: 8px; color: var(--ss-text); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .page-number { width: 52px; height: 32px; padding: 5px; border: 1px solid var(--ss-control-line); border-radius: var(--ss-radius-sm); outline-offset: 2px; background: var(--ss-surface); color: var(--ss-text-strong); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+    .page-number:hover { border-color: #aaaaaa; }
+    .page-button { width: 32px; min-height: 32px; padding: 5px; border-color: transparent; }
+    .page-button:disabled { color: #b8b8b8; }
+    noscript { display: block; padding: 32px; }
+    @media (min-width: 1700px) {
+      .app { grid-template-columns: 256px minmax(0, 1fr); padding-right: 16px; padding-block: 16px; }
+      .sidebar { padding-inline: 20px; }
+      :root { --workspace-inset: 40px; }
+    }
+    @media (max-width: 1100px) and (width > 700px) {
+      :root { --record-columns: minmax(0, 1fr) minmax(90px, 24%) 78px 20px; --workspace-inset: 20px; }
+      .app { grid-template-columns: 216px minmax(0, 1fr); }
+      .sidebar { padding-inline: 12px; }
+      .record-link, .column-headings { gap: 12px; }
+      .column-headings { margin-inline: 20px; }
+      .record-site { font-size: 12px; }
+      .record-media { grid-template-columns: 128px minmax(0, 1fr); gap: 12px; }
+      .pagination { padding-inline: 24px; }
+    }
+    @media (max-width: 700px) {
+      :root { --workspace-inset: 16px; }
+      .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 0; }
+      .sidebar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 16px 20px; }
+      .wordmark { margin: 0; font-size: 20px; }
+      .view-nav { flex-direction: row; justify-content: flex-end; gap: 4px; }
+      .sidebar:has(.source-nav:not([hidden])) { grid-template-columns: minmax(0, 1fr); padding-block: 8px; }
+      .sidebar:has(.source-nav:not([hidden])) .wordmark { display: none; }
+      .archive-nav:has(.source-nav:not([hidden])) { gap: 4px; }
+      .source-nav { width: max-content; }
+      .source-button { min-height: 44px; }
+      .source-nav:not([hidden]) + .chrome-tabs { justify-content: flex-start; }
+      .youtube-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .youtube-tabs .view-tab { justify-content: flex-start; padding-inline: 9px; }
+      .view-tab { justify-content: center; width: auto; min-height: 44px; padding: 10px 12px; gap: 8px; font-size: 13px; }
+      .nav-count, .filters { display: none; }
+      .workspace { border: 0; border-top: 1px solid var(--ss-line); border-radius: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+      .workspace-header { padding: 22px 20px 16px; }
+      .title-row { gap: 6px 10px; }
+      .title-row h1 { font-size: 21px; }
+      .toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 18px; }
+      .search-control { grid-column: 1 / -1; }
+      .search-input { height: 44px; font-size: 16px; }
+      .clear-search { width: 40px; height: 40px; right: 2px; }
+      .search-key, .column-headings { display: none; }
+      .mobile-filter { display: block; }
+      .select-control { width: auto; }
+      .select-control select { height: 44px; font-size: 13px; }
+      .results-area { padding-top: 0; padding-bottom: 16px; }
+      .group-heading { top: 0; padding: 15px 8px 9px; gap: 4px 10px; }
+      .record-group + .record-group { margin-top: 8px; }
+      .record-link { grid-template-columns: minmax(0, 1fr) 68px; align-items: start; gap: 12px; min-height: 66px; padding: 12px 8px; }
+      .record-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+      .record-meta { display: block; }
+      .record-folder { white-space: normal; overflow-wrap: anywhere; }
+      .record-details { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+      .workspace[data-view="subscriptions"] .record-link { grid-template-columns: minmax(0, 1fr); }
+      .record-site, .record-open { display: none; }
+      .record-time { padding-top: 1px; font-size: 12px; }
+      .workspace .record-video { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+      .record-media { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; }
+      .record-video .record-time { padding-left: 124px; text-align: left; white-space: normal; }
+      .record-video .record-time .full-date, .record-video .activity-label { display: inline; margin-right: 4px; }
+      .video-channel { margin-top: 4px; white-space: normal; overflow-wrap: anywhere; }
+      .pagination { min-height: 68px; padding: 10px 20px max(10px, env(safe-area-inset-bottom)); }
+      .page-controls { gap: 4px; }
+      .page-button { width: 44px; min-height: 44px; }
+      .page-index { gap: 6px; }
+      .page-number { height: 40px; width: 48px; font-size: 16px; }
+      .page-label { display: none; }
+    }
+    @media (min-width: 480px) and (max-width: 700px) {
+      .youtube-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .youtube-tabs .view-tab { justify-content: center; }
+      .youtube-tabs .icon { display: none; }
+    }
+    @media (max-width: 359px) {
+      .sidebar { gap: 8px; padding-inline: 16px; }
+      .view-tab { padding-inline: 9px; gap: 6px; }
+      .workspace-header { padding-inline: 16px; }
+      .pagination { padding-inline: 12px; gap: 4px; }
+      .page-index { gap: 4px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">__HEROICONS__</svg>
+  <a class="skip-link" href="#main">Skip to results</a>
+  <div class="app">
+    <aside class="sidebar" aria-label="Archive navigation">
+      <div class="wordmark">Cool</div>
+      <div class="archive-nav">
+        <div class="source-nav" role="group" aria-label="Archive source" hidden>
+          <button class="source-button" type="button" data-source="chrome" aria-pressed="true">Chrome</button>
+          <button class="source-button" type="button" data-source="youtube" aria-pressed="false">YouTube</button>
+        </div>
+        <div class="view-nav chrome-tabs" role="tablist" aria-label="Chrome collections" data-source="chrome" aria-orientation="vertical">
+          <button class="view-tab" id="history-tab" type="button" role="tab" aria-selected="true" aria-controls="main" data-view="history" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
+            <span>History</span><span class="nav-count" aria-hidden="true"></span>
+          </button>
+          <button class="view-tab" id="bookmarks-tab" type="button" role="tab" aria-selected="false" aria-controls="main" data-view="bookmarks" tabindex="-1" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#icon-bookmark"></use></svg>
+            <span>Bookmarks</span><span class="nav-count" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="view-nav youtube-tabs" role="tablist" aria-label="YouTube collections" data-source="youtube" aria-orientation="vertical" hidden>
+          <button class="view-tab" id="watch-later-tab" type="button" role="tab" aria-selected="false" aria-controls="main" data-view="watch-later" tabindex="-1" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#icon-bookmark"></use></svg>
+            <span>Watch later</span><span class="nav-count" aria-hidden="true"></span>
+          </button>
+          <button class="view-tab" id="subscriptions-tab" type="button" role="tab" aria-selected="false" aria-controls="main" data-view="subscriptions" tabindex="-1" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg>
+            <span>Subscriptions</span><span class="nav-count" aria-hidden="true"></span>
+          </button>
+          <button class="view-tab" id="youtube-search-tab" type="button" role="tab" aria-selected="false" aria-controls="main" data-view="youtube-search" tabindex="-1" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#icon-magnifying-glass"></use></svg>
+            <span>Search history</span><span class="nav-count" aria-hidden="true"></span>
+          </button>
+          <button class="view-tab" id="youtube-watch-tab" type="button" role="tab" aria-selected="false" aria-controls="main" data-view="youtube-watch" tabindex="-1" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
+            <span>Watch history</span><span class="nav-count" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+      <section class="filters" aria-labelledby="filter-heading">
+        <h2 class="filter-heading" id="filter-heading">Date range</h2>
+        <nav class="filter-list" id="filter-list" aria-label="Date range"></nav>
+      </section>
+    </aside>
+    <main class="workspace" id="main" role="tabpanel" aria-labelledby="history-tab" aria-busy="true" data-view="history" tabindex="-1">
+      <header class="workspace-header">
+        <div class="title-row">
+          <h1 id="view-title">History</h1>
+          <span class="result-count" id="result-count" role="status" aria-live="polite" aria-atomic="true"></span>
+        </div>
+        <div class="toolbar">
+          <div class="search-control">
+            <svg class="icon" aria-hidden="true"><use href="#icon-magnifying-glass"></use></svg>
+            <label class="sr-only" for="search">Search history</label>
+            <input class="search-input" id="search" type="search" placeholder="Search history" aria-keyshortcuts="/ Control+k Meta+k" autocomplete="off" spellcheck="false" disabled>
+            <kbd class="search-key" id="search-key" aria-hidden="true">/</kbd>
+            <button class="clear-search" id="clear-search" type="button" aria-label="Clear search" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#icon-x-mark"></use></svg>
+            </button>
+          </div>
+          <label class="select-control mobile-filter" id="mobile-filter-control">
+            <span class="sr-only" id="mobile-filter-label">Date range</span>
+            <select id="mobile-filter" aria-labelledby="mobile-filter-label" disabled><option value="all">All time</option></select>
+            <svg class="icon" aria-hidden="true"><use href="#icon-chevron-down"></use></svg>
+          </label>
+          <label class="select-control" id="sort-control">
+            <span class="sr-only">Sort entries</span>
+            <select id="sort" disabled>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="title">Title A–Z</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#icon-chevron-down"></use></svg>
+          </label>
+        </div>
+      </header>
+      <div class="column-headings" aria-hidden="true"><span id="title-column">Page</span><span id="metadata-column">Website</span><span class="date-column" id="date-column">Time</span><span></span></div>
+      <div class="results-area" id="results-area" role="region" aria-label="Archive results" tabindex="0">
+        <div class="feedback" id="feedback" role="status" aria-live="polite">
+          <svg class="icon spinner" aria-hidden="true"><use href="#icon-arrow-path"></use></svg>
+          <h2>Opening Cool…</h2>
+        </div>
+        <div id="results" hidden></div>
+        <noscript>Enable JavaScript to open this archive.</noscript>
+      </div>
+      <footer class="pagination" id="pagination" aria-label="Pagination" hidden>
+        <span class="page-range" id="page-range"></span>
+        <div class="page-controls">
+          <button class="button page-button" id="previous" type="button" aria-label="Previous page" title="Previous page" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#icon-chevron-left"></use></svg>
+          </button>
+          <label class="page-index"><span class="page-label">Page</span><input class="page-number" id="page-number" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Page number" value="1"><span id="page-total"></span></label>
+          <button class="button page-button" id="next" type="button" aria-label="Next page" title="Next page" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+  <script>
+    "use strict";
+    const embeddedArchive = "__EMBEDDED_LIBRARY_DATA__";
+    const pageSize = 60;
+    const $ = (selector) => document.querySelector(selector);
+    const tabLists = Array.from(document.querySelectorAll(".view-nav"));
+    const tabs = Array.from(document.querySelectorAll(".view-tab"));
+    const sourceButtons = Array.from(document.querySelectorAll(".source-button"));
+    const lastView = { chrome: "history", youtube: "watch-later" };
+    const state = { view: "history", period: "all", folder: "all", query: "", sort: "newest", page: 0 };
+    const views = {
+      history: { label: "History", title: "Page", meta: "Website", date: "Visited", units: ["visit", "visits"], icon: "clock" },
+      bookmarks: { label: "Bookmarks", title: "Page", meta: "Website", date: "Added", units: ["bookmark", "bookmarks"], icon: "bookmark", folders: true, dateOnly: true },
+      "watch-later": { label: "Watch later", title: "Video", date: "Saved", units: ["video", "videos"], icon: "bookmark", preciseTime: true },
+      subscriptions: { label: "Subscriptions", title: "Channel", meta: "Channel ID", units: ["channel", "channels"], icon: "folder" },
+      "youtube-search": { label: "YouTube search history", search: "Find a search or activity", title: "Entry", date: "Date and time", units: ["entry", "entries"], icon: "magnifying-glass", preciseTime: true },
+      "youtube-watch": { label: "YouTube watch history", search: "Find a video or activity", title: "Entry", date: "Date and time", units: ["entry", "entries"], icon: "clock", preciseTime: true },
+    };
+    const periods = [
+      { value: "all", label: "All time" },
+      { value: "today", label: "Today" },
+      { value: "7", label: "Past 7 days" },
+      { value: "30", label: "Past 30 days" },
+      { value: "365", label: "Past year" }
+    ];
+    const numberFormat = new Intl.NumberFormat();
+    const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+    const shortDateFormat = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" });
+    const publicationDateFormat = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+    const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+    const preciseTimeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
+    const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+    const formatNumber = (value) => numberFormat.format(value);
+    const icon = (name, extraClass = "") => '<svg class="icon ' + extraClass + '" aria-hidden="true"><use href="#icon-' + name + '"></use></svg>';
+    const library = {};
+    let filterOptions = [];
+    let searchTimer;
+    const orderedEntries = new Map();
+
+    function safeURL(value) {
+      try {
+        const url = new URL(value);
+        return ["http:", "https:", "ftp:", "mailto:"].includes(url.protocol) ? url.href : "";
+      } catch { return ""; }
+    }
+    function getHost(value) {
+      try {
+        const url = new URL(value);
+        return url.hostname.replace(/^www\./i, "") || url.protocol.replace(":", "");
+      } catch { return "Invalid URL"; }
+    }
+    function makeEntry(title, url, time, { folder = "", metadata, details = [] } = {}) {
+      const cleanTitle = String(title || url || "Untitled page");
+      const cleanURL = String(url || "");
+      const timestamp = Number(time);
+      const validTime = Number.isFinite(timestamp) && !Number.isNaN(new Date(timestamp).getTime()) ? timestamp : 0;
+      const meta = metadata ?? getHost(cleanURL);
+      const context = details.join(" · ");
+      const search = [cleanTitle, cleanURL, meta, folder, context].join(" ").toLocaleLowerCase();
+      return { title: cleanTitle, url: cleanURL, time: validTime, folder, meta, context, search };
+    }
+    function youtubeVideoID(value) {
+      try {
+        const url = new URL(value);
+        if (!["http:", "https:"].includes(url.protocol)) return "";
+        const path = url.pathname.replace(/^\/+|\/+$/g, "").split("/");
+        let id = "";
+        if (["youtu.be", "www.youtu.be"].includes(url.hostname) && path.length === 1) id = path[0];
+        else if (["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"].includes(url.hostname)) {
+          if (url.pathname === "/watch") id = url.searchParams.get("v") || "";
+          else if (path.length === 2 && ["shorts", "embed", "live"].includes(path[0])) id = path[1];
+        }
+        return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : "";
+      } catch { return ""; }
+    }
+    function thumbnailURL(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" && url.hostname === "i.ytimg.com" && !url.username && !url.password ? url.href : "";
+      } catch { return ""; }
+    }
+    function makeVideoEntry(title, url, time, options = {}, metadata = {}) {
+      const id = youtubeVideoID(url);
+      if (!id) return makeEntry(title, url, time, options);
+      const record = metadata[id];
+      const status = ["available", "unavailable"].includes(record?.status) ? record.status : "missing";
+      const available = status === "available";
+      const fallback = title && title !== id && title !== url ? title : status === "unavailable" ? "Video unavailable" : "Video details not fetched";
+      const entry = makeEntry(available && typeof record.title === "string" && record.title ? record.title : fallback, url, time, options);
+      const published = available && typeof record.published === "string" && /^\d{4}-\d{2}-\d{2}T/.test(record.published) && Number.isFinite(Date.parse(record.published)) ? record.published : "";
+      entry.video = { id, status, channel: available && typeof record.channel === "string" ? record.channel : "",
+        published, thumbnail: available ? thumbnailURL(record.thumbnail) : "" };
+      const publication = published ? publicationDateFormat.format(new Date(published)) : "";
+      entry.search += " " + [title, id, entry.video.channel, published, publication].join(" ").toLocaleLowerCase();
+      return entry;
+    }
+    function dayBoundary(period) {
+      const now = new Date();
+      if (period === "today") { now.setHours(0, 0, 0, 0); return now.getTime(); }
+      if (period === "all") return 0;
+      return now.getTime() - Number(period) * 86400000;
+    }
+    function highlight(value) {
+      const text = String(value);
+      if (!state.query) return escapeHTML(text);
+      const lower = text.toLocaleLowerCase();
+      let result = "";
+      let start = 0;
+      let found;
+      while ((found = lower.indexOf(state.query, start)) !== -1) {
+        result += escapeHTML(text.slice(start, found)) + "<mark>" + escapeHTML(text.slice(found, found + state.query.length)) + "</mark>";
+        start = found + state.query.length;
+      }
+      return result + escapeHTML(text.slice(start));
+    }
+    function getEntries() {
+      const sort = views[state.view].date ? state.sort : "title";
+      const key = state.view + ":" + sort;
+      if (!orderedEntries.has(key)) {
+        const entries = library[state.view].slice();
+        if (sort === "title") entries.sort((a, b) => a.title.localeCompare(b.title));
+        else entries.sort((a, b) => sort === "oldest" ? a.time - b.time : b.time - a.time);
+        orderedEntries.set(key, entries);
+      }
+      return orderedEntries.get(key);
+    }
+    function updateFilters() {
+      const view = views[state.view];
+      const entries = library[state.view];
+      const heading = view.folders ? "Folders" : "Date range";
+      $(".filters").hidden = !view.date;
+      $("#mobile-filter-control").hidden = !view.date;
+      $("#sort-control").hidden = !view.date;
+      $("#filter-heading").textContent = heading;
+      $("#filter-list").setAttribute("aria-label", heading);
+      $("#mobile-filter-label").textContent = heading;
+      if (view.folders) {
+        const folders = new Map();
+        entries.forEach((entry) => folders.set(entry.folder, (folders.get(entry.folder) || 0) + 1));
+        filterOptions = [{ value: "all", label: "All folders", count: entries.length }, ...Array.from(folders, ([label, count]) => ({ value: label, label, count })).sort((a, b) => a.label.localeCompare(b.label))];
+      } else if (view.date) {
+        filterOptions = periods.map((period) => {
+          const boundary = dayBoundary(period.value);
+          return { ...period, count: boundary ? entries.reduce((total, entry) => total + (entry.time >= boundary ? 1 : 0), 0) : entries.length };
+        });
+      } else {
+        filterOptions = [];
+      }
+      $("#filter-list").innerHTML = filterOptions.map((option, index) => '<button class="filter-choice" type="button" data-filter-index="' + index + '" title="' + escapeHTML(option.label) + '">' + (view.folders && index > 0 ? icon("folder") : "") + '<span class="filter-label">' + escapeHTML(option.label) + '</span><span class="filter-count">' + formatNumber(option.count) + '</span></button>').join("");
+      $("#mobile-filter").replaceChildren(...filterOptions.map((option) => new Option(option.label, option.value)));
+      syncFilters();
+    }
+    function syncFilters() {
+      const value = views[state.view].folders ? state.folder : state.period;
+      $("#filter-list").querySelectorAll("button").forEach((button, index) => button.setAttribute("aria-current", String(filterOptions[index].value === value)));
+      $("#mobile-filter").value = value;
+    }
+    function setFilter(value) {
+      if (views[state.view].folders) state.folder = value;
+      else state.period = value;
+      state.page = 0;
+      syncFilters();
+      render();
+    }
+    function rowHTML(entry, includeDate) {
+      const view = views[state.view];
+      const url = safeURL(entry.url);
+      const date = entry.time ? new Date(entry.time) : null;
+      const stamp = date ? date.toISOString() : "";
+      const time = date ? (view.preciseTime ? preciseTimeFormat : timeFormat).format(date) : "—";
+      const fullDate = date ? shortDateFormat.format(date) : "Unknown date";
+      const dateHTML = view.dateOnly ? escapeHTML(fullDate) : (includeDate ? '<span class="full-date">' + escapeHTML(fullDate) + '</span>' : "") + escapeHTML(time);
+      const activityLabel = entry.video ? '<span class="activity-label">' + escapeHTML(state.view === "watch-later" ? "Saved" : entry.meta || "Activity") + '</span>' : "";
+      const timeHTML = date ? '<time class="record-time" datetime="' + stamp + '" title="' + escapeHTML(dateFormat.format(date) + ", " + time) + '">' + activityLabel + dateHTML + '</time>' : '<span class="record-time">' + activityLabel + dateHTML + '</span>';
+      const folderHTML = entry.folder ? '<span class="record-folder" title="' + escapeHTML(entry.folder) + '">' + highlight(entry.folder) + '</span>' : "";
+      const detailsHTML = entry.context ? '<span class="record-details" title="' + escapeHTML(entry.context) + '">' + highlight(entry.context) + '</span>' : "";
+      const metadata = highlight(entry.meta);
+      const metaTitle = escapeHTML(view.meta === "Website" ? entry.url : entry.meta);
+      const mobileMeta = entry.meta && !entry.video ? '<span class="record-meta"><span class="record-host" title="' + metaTitle + '">' + metadata + '</span></span>' : "";
+      const site = view.meta ? '<span class="record-site" title="' + metaTitle + '">' + metadata + '</span>' : "";
+      const copy = entry.video ? videoHTML(entry) : '<span class="record-copy"><span class="record-title" title="' + escapeHTML(entry.title) + '">' + highlight(entry.title) + '</span>' + folderHTML + detailsHTML + mobileMeta + '</span>';
+      const contents = copy + site + (view.date ? timeHTML : "") + icon("arrow-up-right", "record-open");
+      const classes = "record-link" + (entry.video ? " record-video" : "");
+      return '<li class="record">' + (url ? '<a class="' + classes + '" href="' + escapeHTML(url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHTML(entry.title + " (opens in a new tab)") + '">' + contents + '</a>' : '<div class="' + classes + ' is-disabled">' + contents + '</div>') + '</li>';
+    }
+    function videoHTML(entry) {
+      const video = entry.video;
+      const image = video.thumbnail ? '<img class="video-image" src="' + escapeHTML(video.thumbnail) + '" alt="" width="320" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : "";
+      const thumbnail = '<span class="video-thumbnail" aria-hidden="true">' + icon(video.status === "available" ? "bookmark" : "exclamation-triangle") + image + '</span>';
+      const channel = '<span class="video-channel" title="' + escapeHTML(video.channel || "Channel unavailable") + '">' + highlight(video.channel || "Channel unavailable") + '</span>';
+      const publication = '<span class="video-published">' + (video.published ? 'Published <time datetime="' + escapeHTML(video.published) + '">' + escapeHTML(publicationDateFormat.format(new Date(video.published))) + '</time>' : "Publication date unavailable") + '</span>';
+      const status = video.status === "available" ? "" : '<span class="video-status">' + (video.status === "unavailable" ? "Video unavailable · Private, deleted, or inaccessible" : "Video details not fetched") + '</span>';
+      const details = entry.context && entry.context !== video.channel ? '<span class="record-details" title="' + escapeHTML(entry.context) + '">' + highlight(entry.context) + '</span>' : "";
+      return '<span class="record-media">' + thumbnail + '<span class="record-copy"><span class="record-title" title="' + escapeHTML(entry.title) + '">' + highlight(entry.title) + '</span>' + channel + publication + status + details + '</span></span>';
+    }
+    function groupDate(date) {
+      if (!date) return "Unknown date";
+      const today = new Date();
+      const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+      const sameDay = (other) => date.getFullYear() === other.getFullYear() && date.getMonth() === other.getMonth() && date.getDate() === other.getDate();
+      const relative = sameDay(today) ? "Today" : sameDay(yesterday) ? "Yesterday" : "";
+      if (!relative) return escapeHTML(dateFormat.format(date));
+      return '<span>' + relative + '</span><time datetime="' + date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, "0") + '-' + String(date.getDate()).padStart(2, "0") + '">' + escapeHTML(shortDateFormat.format(date)) + '</time>';
+    }
+    function renderRows(entries) {
+      if (state.sort === "title" || !views[state.view].date) return '<ul class="record-list">' + entries.map((entry) => rowHTML(entry, true)).join("") + '</ul>';
+      const groups = [];
+      entries.forEach((entry) => {
+        const date = entry.time ? new Date(entry.time) : null;
+        const label = date ? dateFormat.format(date) : "Unknown date";
+        if (!groups.length || groups[groups.length - 1].label !== label) groups.push({ label, date, entries: [] });
+        groups[groups.length - 1].entries.push(entry);
+      });
+      return groups.map((group, index) => '<section class="record-group" aria-labelledby="day-' + index + '"><h2 class="group-heading" id="day-' + index + '">' + groupDate(group.date) + '</h2><ul class="record-list">' + group.entries.map((entry) => rowHTML(entry, false)).join("") + '</ul></section>').join("");
+    }
+    function render() {
+      const view = views[state.view];
+      const boundary = view.date && !view.folders ? dayBoundary(state.period) : 0;
+      const filtered = getEntries().filter((entry) => {
+        if (boundary && entry.time < boundary) return false;
+        if (view.folders && state.folder !== "all" && entry.folder !== state.folder) return false;
+        return !state.query || entry.search.includes(state.query);
+      });
+      const total = filtered.length;
+      const pages = Math.max(1, Math.ceil(total / pageSize));
+      state.page = Math.max(0, Math.min(state.page, pages - 1));
+      const start = state.page * pageSize;
+      const shown = filtered.slice(start, start + pageSize);
+      const unit = view.units[total === 1 ? 0 : 1];
+      $("#result-count").textContent = formatNumber(total) + " " + unit;
+      $("#results").innerHTML = renderRows(shown);
+      $("#results").hidden = !total;
+      $("#pagination").hidden = !total;
+      $("#feedback").hidden = total > 0;
+      if (!total) {
+        const narrowed = state.query || state.period !== "all" || state.folder !== "all";
+        const empty = state.view === "history" ? "No history" : "No " + view.units[1];
+        $("#feedback").innerHTML = icon(narrowed ? "magnifying-glass" : view.icon) + "<h2>" + (narrowed ? "No results" : empty) + "</h2>" + (narrowed ? '<button class="button" type="button" data-action="reset">Reset filters</button>' : "");
+      }
+      $("#page-range").textContent = total ? formatNumber(start + 1) + "–" + formatNumber(Math.min(start + pageSize, total)) + " of " + formatNumber(total) : "";
+      $("#page-number").value = String(state.page + 1);
+      $("#page-number").dataset.pages = String(pages);
+      $("#page-total").textContent = "of " + formatNumber(pages);
+      $("#date-column").textContent = !view.dateOnly && state.sort !== "title" ? "Time" : view.date || "";
+      $(".column-headings").hidden = !total;
+      $("#previous").disabled = state.page === 0;
+      $("#next").disabled = state.page >= pages - 1;
+      $("#results-area").scrollTop = 0;
+    }
+    function updateSearch() {
+      clearTimeout(searchTimer);
+      state.query = $("#search").value.trim().toLocaleLowerCase();
+      state.page = 0;
+      $("#clear-search").hidden = !$("#search").value;
+      $("#search-key").hidden = Boolean($("#search").value);
+    }
+    function clearSearch() {
+      $("#search").value = "";
+      updateSearch();
+      render();
+      $("#search").focus();
+    }
+    function switchView(view) {
+      if (state.view === view) return;
+      const source = $("#" + view + "-tab").closest(".view-nav").dataset.source;
+      lastView[source] = view;
+      state.view = view;
+      state.period = "all";
+      state.folder = "all";
+      $("#search").value = "";
+      updateSearch();
+      sourceButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.source === source)));
+      tabLists.forEach((list) => { list.hidden = list.dataset.source !== source; });
+      tabs.forEach((tab) => {
+        const selected = tab.dataset.view === view;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      const collection = views[view];
+      $("#view-title").textContent = collection.label;
+      $("#main").dataset.view = view;
+      $("#main").setAttribute("aria-labelledby", view + "-tab");
+      $("#title-column").textContent = collection.title;
+      $("#metadata-column").textContent = collection.meta || "";
+      $("#metadata-column").hidden = !collection.meta;
+      $("#date-column").hidden = !collection.date;
+      const searchLabel = collection.search || "Search " + collection.label.toLocaleLowerCase();
+      $("#search").placeholder = searchLabel;
+      $('label[for="search"]').textContent = searchLabel;
+      updateFilters();
+      render();
+    }
+    function bindControls() {
+      $("#results").addEventListener("error", (event) => {
+        if (event.target instanceof HTMLImageElement && event.target.classList.contains("video-image")) event.target.hidden = true;
+      }, true);
+      sourceButtons.forEach((button) => button.addEventListener("click", () => switchView(lastView[button.dataset.source])));
+      tabs.forEach((tab) => tab.addEventListener("click", () => switchView(tab.dataset.view)));
+      tabLists.forEach((list) => {
+        const collections = Array.from(list.querySelectorAll(".view-tab"));
+        list.addEventListener("keydown", (event) => {
+          let index = collections.indexOf(document.activeElement);
+          if (index < 0) return;
+          const horizontal = list.getAttribute("aria-orientation") === "horizontal";
+          if (event.key === (horizontal ? "ArrowRight" : "ArrowDown")) index = (index + 1) % collections.length;
+          else if (event.key === (horizontal ? "ArrowLeft" : "ArrowUp")) index = (index - 1 + collections.length) % collections.length;
+          else if (event.key === "Home") index = 0;
+          else if (event.key === "End") index = collections.length - 1;
+          else return;
+          event.preventDefault();
+          collections[index].focus();
+          switchView(collections[index].dataset.view);
+        });
+      });
+      $("#filter-list").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-filter-index]");
+        if (button) setFilter(filterOptions[Number(button.dataset.filterIndex)].value);
+      });
+      $("#mobile-filter").addEventListener("change", (event) => setFilter(event.target.value));
+      $("#search").addEventListener("input", () => { updateSearch(); searchTimer = setTimeout(render, 100); });
+      $("#clear-search").addEventListener("click", clearSearch);
+      $("#sort").addEventListener("change", (event) => {
+        clearTimeout(searchTimer);
+        state.sort = event.target.value;
+        state.page = 0;
+        render();
+      });
+      $("#previous").addEventListener("click", () => { state.page -= 1; render(); });
+      $("#next").addEventListener("click", () => { state.page += 1; render(); });
+      const goToPage = () => {
+        const field = $("#page-number");
+        const requested = Number(field.value);
+        if (field.value.trim() && Number.isSafeInteger(requested)) {
+          state.page = Math.max(0, Math.min(requested - 1, Number(field.dataset.pages) - 1));
+          render();
+        } else field.value = String(state.page + 1);
+      };
+      $("#page-number").addEventListener("change", goToPage);
+      $("#page-number").addEventListener("focus", (event) => event.target.select());
+      $("#page-number").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") { event.preventDefault(); goToPage(); }
+        if (event.key === "Escape") { event.target.value = String(state.page + 1); event.target.blur(); }
+      });
+      $("#feedback").addEventListener("click", (event) => {
+        if (event.target.closest('[data-action="retry"]')) window.location.reload();
+        if (event.target.closest('[data-action="reset"]')) {
+          state.period = "all";
+          state.folder = "all";
+          $("#search").value = "";
+          updateSearch();
+          syncFilters();
+          render();
+          $("#search").focus();
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        const editing = event.target instanceof Element && (event.target.matches("input, textarea, select") || event.target.isContentEditable);
+        if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") || (event.key === "/" && !editing && !event.ctrlKey && !event.metaKey && !event.altKey)) {
+          event.preventDefault();
+          $("#search").focus();
+        } else if (event.key === "Escape" && document.activeElement === $("#search") && $("#search").value) {
+          event.preventDefault();
+          clearSearch();
+        }
+      });
+      const compact = window.matchMedia("(max-width: 700px)");
+      const syncOrientation = () => tabLists.forEach((list) => list.setAttribute("aria-orientation", compact.matches ? "horizontal" : "vertical"));
+      compact.addEventListener("change", syncOrientation);
+      syncOrientation();
+    }
+    async function start() {
+      if (!("DecompressionStream" in window)) throw new Error("unsupported");
+      const compressed = Uint8Array.from(atob(embeddedArchive), (character) => character.charCodeAt(0));
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+      const data = await new Response(stream).json();
+      if (!Array.isArray(data.h) || !Array.isArray(data.b)) throw new Error("invalid");
+      library.history = data.h.map(([title, url, time]) => makeEntry(title, url, time));
+      library.bookmarks = data.b.map(([title, url, folder, time]) => makeEntry(title, url, time, { folder: folder || "Unsorted" }));
+      if (data.y) {
+        const videoMetadata = data.youtube_videos || {};
+        library["watch-later"] = data.y["watch-later"].map(([title, url, time]) => makeVideoEntry(title, url, time, { metadata: "" }, videoMetadata));
+        library.subscriptions = data.y.subscriptions.map(([title, url, id]) => makeEntry(title, url, 0, { metadata: id }));
+        for (const key of ["youtube-search", "youtube-watch"]) {
+          library[key] = data.y[key].map(([title, url, time, action, details]) => makeVideoEntry(title, url, time, { metadata: action, details }, videoMetadata));
+        }
+        $(".source-nav").hidden = false;
+      }
+      tabs.filter((tab) => Object.hasOwn(library, tab.dataset.view)).forEach((tab) => {
+        tab.querySelector(".nav-count").textContent = formatNumber(library[tab.dataset.view].length);
+        tab.disabled = false;
+      });
+      updateFilters();
+      render();
+      bindControls();
+      document.querySelectorAll("#search, #sort, #mobile-filter").forEach((control) => { control.disabled = false; });
+      $("#main").setAttribute("aria-busy", "false");
+    }
+    start().catch((error) => {
+      console.error("Cool could not open the archive.", error);
+      const unsupported = error.message === "unsupported";
+      $("#feedback").innerHTML = icon("exclamation-triangle") + "<h2>Couldn’t open Cool</h2><p>" + (unsupported ? "Open this file in a recent browser." : "The archive could not be read. Rebuild the page and try again.") + "</p>" + (unsupported ? "" : '<button class="button" type="button" data-action="retry">Reload</button>');
+      $("#feedback").setAttribute("role", "alert");
+      $("#feedback").addEventListener("click", (event) => {
+        if (event.target.closest('[data-action="retry"]')) window.location.reload();
+      });
+      $("#main").setAttribute("aria-busy", "false");
+    });
+  </script>
+</body>
+</html>
